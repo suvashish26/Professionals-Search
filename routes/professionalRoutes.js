@@ -1,45 +1,66 @@
 const express = require('express');
-const router= express.Router();
+const router = express.Router();
 
-const professionals = require('../data/professionals')
+const Professional = require('../models/Professional');
 
-router.get('/', (req, res) => {
-res.status(200).json(professionals);
+// Get all professionals
+router.get('/', async (req, res) => {
+    try {
+        const professionals = await Professional.find();
+        res.status(200).json(professionals);
+    } catch (error) {
+        res.status(500).json({ error: "Server error" });
+    }
 });
 
-router.get('/:id', (req, res) => {
-const targetId = parseInt(req.params.id);
-const result = professionals.find(p => p.id ===
-targetId);
-if (!result) {
-return res.status(404).json({ error: "Professional not found" });
-}
-res.status(200).json(result);
+// Get a professional by ID
+router.get('/:id', async (req, res) => {
+    try {
+        const target = await Professional.findById(req.params.id);
+        if (!target) {
+            return res.status(404).json({ error: 'Professional not Found' });
+        }
+        res.status(200).json(target);
+    } catch (error) {
+        res.status(500).json({ error: "Invalid id format" });
+    }
 });
 
-router.post('/', (req, res) => {
-const { name, category } = req.body;
-if (!name || !category) {
-return res.status(400).json({ error: "Missing required fields" })
-}
-const generatedProfile = {
-id: professionals.length + 1,
-name: name,
-category: category
-};
-professionals.push(generatedProfile);
-res.status(201).json(generatedProfile);
-})
+// Create
+router.post('/', async (req, res) => {
+    try {
+        const newProfile = new Professional(req.body);
+        const savedProfile = await newProfile.save();
+        res.status(201).json(savedProfile);
+    } catch (error) {
+        res.status(400).json({ error: error.message });
+    }
+});
 
-router.delete('/:id', (req, res) => {
-const searchId = parseInt(req.params.id);
-const locationIndex = professionals.findIndex(p => p.
-id === searchId);
-if (locationIndex === -1) {
-return res.status(404).json({ error: "Item not found" });
-}
-res.status(200).json({
-message: "Data purged from registry successfully"
+// Delete
+router.delete('/:id', async (req, res) => {
+    try {
+        const deleted = await Professional.findByIdAndDelete(req.params.id);
+        if (!deleted) {
+            return res.status(404).json({ error: "Professional not Found" });
+        }
+        res.status(200).json({ message: "Professional deleted successfully" });
+    } catch (error) {
+        res.status(500).json({ error: "Invalid id format" });
+    }
 });
+
+// Update
+router.put('/:id', async (req, res) => {
+    try {
+        const updated = await Professional.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
+        if (!updated) {
+            return res.status(404).json({ error: "Professional not Found" });
+        }
+        res.status(200).json(updated);
+    } catch (error) {
+        res.status(500).json({ error: "Server Error" });
+    }
 });
+
 module.exports = router;
